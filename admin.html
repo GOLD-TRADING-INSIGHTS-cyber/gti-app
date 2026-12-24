@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>GTI Plan einstellen</title>
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#061e24);--card:light-dark(#fff,#0b2c34);--ink:light-dark(#0b2228,#eaf2f1);--mute:light-dark(#5a6f73,#9db3b6);--line:light-dark(#d6e2e0,#17424b);--gold:#d4af37;--red:light-dark(#c0392b,#ff7a6b);--grn:light-dark(#11875d,#4fd8a0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:0 0 40px}
+header{background:linear-gradient(160deg,#0f4c5c,#0a3640);color:#fff;padding:18px 16px;border-radius:0 0 22px 22px}
+header b{font:800 22px Outfit,sans-serif;display:block}header span{color:#cfe1e3;font-size:13px}
+h2{font:700 19px Outfit,sans-serif;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 16px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--gold);color:#14212a;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+.btn.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.msg{font-size:14px;margin-top:10px;min-height:1.5em}.ok{color:var(--grn)}.err{color:var(--red)}
+.mute{color:var(--mute);font-size:13px}
+.chk{display:flex;align-items:center;gap:10px;margin-top:12px}.chk input{width:22px;min-height:22px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header><b>GTI Plan einstellen</b><span>Nur für dich. Änderungen sind nach 1–2 Minuten in der App sichtbar.</span></header>
+
+<section class="card" id="login">
+  <h2>Zugang</h2>
+  <p class="mute" style="margin:0">Dein GitHub-Token wird nur auf diesem Gerät gespeichert und nirgendwo sonst hin geschickt als direkt an GitHub.</p>
+  <div id="tokin">
+    <label for="tok">GitHub-Token</label>
+    <input id="tok" type="password" autocomplete="off" placeholder="github_pat_…">
+    <button class="btn" id="tsave" type="button">Auf diesem Gerät speichern</button>
+  </div>
+  <div id="tokok" hidden><p class="ok" style="margin:8px 0 0">Zugang gespeichert ✓</p><button class="btn g" id="tdel" type="button">Abmelden</button></div>
+  <div class="msg" id="lmsg"></div>
+</section>
+
+<section class="card">
+  <h2>Plan von heute</h2>
+  <label for="line">Plan-Zeile (#GTI-PLAN …)</label>
+  <textarea id="line" rows="5" placeholder="#GTI-PLAN 2027-01-04 | A SELL 3585.8 SL 3589.3 TP 3571.3 | NOTRADE 14:15-15:00"></textarea>
+  <div class="mute" id="prev"></div>
+  <div class="chk"><input type="checkbox" id="pon"><label for="pon" style="margin:0">Pause anzeigen (z. B. Feiertage)</label></div>
+  <div class="two" id="pbox" hidden>
+    <div><label for="pdate">Nächster Plan am</label><input id="pdate" type="date"></div>
+    <div><label for="pnote">Text</label><input id="pnote" type="text" placeholder="Pause · nächster Plan …"></div>
+  </div>
+  <button class="btn" id="psend" type="button">Plan veröffentlichen</button>
+  <div class="msg" id="pmsg" role="status"></div>
+</section>
+
+<section class="card">
+  <h2>Abend-Check eintragen</h2>
+  <div class="two">
+    <div><label for="adate">Datum</label><input id="adate" type="date"></div>
+    <div><label for="apct">Ergebnis in % (1 % Risiko)</label><input id="apct" type="number" step="0.1" inputmode="decimal" placeholder="z. B. 2.1 oder -1"></div>
+  </div>
+  <div class="chk"><input type="checkbox" id="atr" checked><label for="atr" style="margin:0">Es gab einen Trade</label></div>
+  <label for="aplan">Plan (kurz)</label><input id="aplan" type="text" placeholder="A Sell unter 3.585,8">
+  <label for="atxt">Was ist passiert?</label><textarea id="atxt" rows="3" placeholder="Auslöser 10:15, Ziel 11:40 erreicht."></textarea>
+  <button class="btn" id="asend" type="button">Eintrag speichern</button>
+  <div class="msg" id="amsg" role="status"></div>
+  <div class="mute" style="margin-top:6px">Gleiches Datum ersetzt den alten Eintrag. Ab 30 Trades zeigt die App die echten Ergebnisse statt der Simulation.</div>
+  <div id="alist" style="margin-top:12px"></div>
+</section>
+</main>
+
+<script>
+{
+const OWNER='GOLD-TRADING-INSIGHTS-cyber',REPO='gti-app',API=`https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOK=''; try{TOK=localStorage.getItem('gti-token')||''}catch(e){}
+function showTok(){$('tokin').hidden=!!TOK;$('tokok').hidden=!TOK;}
+showTok();
+$('tsave').addEventListener('click',async()=>{
+  const t=$('tok').value.trim(); if(!t){$('lmsg').textContent='Bitte Token einfügen.';return;}
+  $('lmsg').textContent='Prüfe …';
+  try{const r=await fetch(`https://api.github.com/repos/${OWNER}/${REPO}`,{headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}});
+    const j=await r.json(); if(!r.ok) throw j.message||r.status;
+    if(!(j.permissions&&j.permissions.push)) throw 'Token hat keine Schreibrechte für gti-app.';
+    TOK=t; try{localStorage.setItem('gti-token',t)}catch(e){} $('tok').value=''; $('lmsg').textContent=''; showTok(); loadArch();
+  }catch(e){$('lmsg').innerHTML='<span class="err">Zugang geht nicht: '+esc(e)+'</span>';}
+});
+$('tdel').addEventListener('click',()=>{TOK='';try{localStorage.removeItem('gti-token')}catch(e){}showTok();});
+const b64e=s=>btoa(unescape(encodeURIComponent(s))), b64d=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,''))));
+async function getFile(p){const r=await fetch(API+p+'?t='+Date.now(),{headers:{Authorization:'Bearer '+TOK,Accept:'application/vnd.github+json'},cache:'no-store'});const j=await r.json();if(!r.ok)throw j.message||r.status;return {sha:j.sha,text:b64d(j.content)};}
+async function putFile(p,text,sha,msg){const r=await fetch(API+p,{method:'PUT',headers:{Authorization:'Bearer '+TOK,Accept:'application/vnd.github+json'},body:JSON.stringify({message:msg,content:b64e(text),sha})});const j=await r.json();if(!r.ok)throw j.message||r.status;return j;}
+function parse(line){
+  const t=line.trim(); if(!/^#GTI-PLAN/.test(t)) throw 'Die Zeile muss mit #GTI-PLAN beginnen.';
+  const parts=t.split('|').map(s=>s.trim()); const m=parts[0].match(/(\d{4})-(\d{2})-(\d{2})/); if(!m) throw 'Kein Datum (JJJJ-MM-TT) gefunden.';
+  let main=0,np=false; for(const s of parts.slice(1)){ if(/^NOPLAN/i.test(s)) np=true; else if(/^[AB]\s+(SELL|BUY)\s+[\d.]+\s+SL\s+[\d.]+\s+TP\s+[\d.]+/i.test(s)) main++; }
+  if(!np&&!main) throw 'Kein Plan A oder B gefunden.'; return {date:m[0],main,np};
+}
+$('line').addEventListener('input',()=>{try{const p=parse($('line').value);$('prev').innerHTML='<span class="ok">Erkannt: '+p.date+' · '+(p.np?'kein Plan (NOPLAN)':p.main+' Szenario(s)')+'</span>';}catch(e){$('prev').textContent=$('line').value.trim()?e:'';}});
+$('pon').addEventListener('change',()=>{$('pbox').hidden=!$('pon').checked;});
+$('psend').addEventListener('click',async()=>{
+  const out=$('pmsg'); if(!TOK){out.innerHTML='<span class="err">Erst oben den Zugang speichern.</span>';return;}
+  try{parse($('line').value);}catch(e){out.innerHTML='<span class="err">'+esc(e)+'</span>';return;}
+  const obj={line:$('line').value.trim()}; if($('pon').checked&&$('pdate').value){obj.pause_until=$('pdate').value;obj.note=$('pnote').value.trim();}
+  out.textContent='Sende …';
+  try{const f=await getFile('plan.json');await putFile('plan.json',JSON.stringify(obj,null,1)+'\n',f.sha,'Plan '+parse(obj.line).date);out.innerHTML='<span class="ok">Online ✓ In 1–2 Minuten in der App sichtbar.</span>';}
+  catch(e){out.innerHTML='<span class="err">Fehler: '+esc(e)+'</span>';}
+});
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+async function loadArch(){
+  if(!TOK) return;
+  try{const f=await getFile('archive.json');const a=JSON.parse(f.text);
+    $('alist').innerHTML=a.slice(0,8).map(e=>`<div class="row"><span>${esc(e.d)} ${esc(e.plan)}</span><b>${e.trade?esc((e.pct>0?'+':'')+e.pct+' %'):'kein Trade'}</b></div>`).join('');}catch(e){}
+}
+$('asend').addEventListener('click',async()=>{
+  const out=$('amsg'); if(!TOK){out.innerHTML='<span class="err">Erst oben den Zugang speichern.</span>';return;}
+  const iso=$('adate').value; if(!iso){out.innerHTML='<span class="err">Bitte Datum wählen.</span>';return;}
+  const tr=$('atr').checked, pct=tr?parseFloat(String($('apct').value).replace(',','.')):0;
+  if(tr&&!isFinite(pct)){out.innerHTML='<span class="err">Bitte Ergebnis in % eintragen.</span>';return;}
+  const [y,m,d]=iso.split('-'); const e={date:iso,d:d+'.'+m+'.',wd:WD[new Date(+y,m-1,+d).getDay()],plan:$('aplan').value.trim()||'Plan',trade:tr,pct:Math.round(pct*100)/100,txt:$('atxt').value.trim()};
+  out.textContent='Sende …';
+  try{const f=await getFile('archive.json');let a=JSON.parse(f.text).filter(x=>x.date!==iso);a.push(e);a.sort((p,q)=>p.date<q.date?1:-1);
+    await putFile('archive.json',JSON.stringify(a,null,1)+'\n',f.sha,'Abend-Check '+iso);out.innerHTML='<span class="ok">Gespeichert ✓</span>';loadArch();}
+  catch(err){out.innerHTML='<span class="err">Fehler: '+esc(err)+'</span>';}
+});
+const t=new Date();$('adate').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+loadArch();
+}
+</script>
+</body>
+</html>

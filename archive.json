@@ -3,21 +3,27 @@
   "d": "23.12.",
   "wd": "Mi",
   "plan": "A Sell unter 3.585,8",
-  "r": 0,
-  "txt": "Auslöser kam im News-Fenster und 7,7 Punkte zu weit. Ziel 16:18 erreicht, ohne uns."
+  "txt": "Auslöser kam im News-Fenster und 7,7 Punkte zu weit. Ziel 16:18 erreicht, ohne uns.",
+  "date": "2026-12-23",
+  "trade": false,
+  "pct": 0
  },
  {
   "d": "22.12.",
   "wd": "Di",
   "plan": "A Sell unter 3.585,8",
-  "r": 0,
-  "txt": "Auslöser 2,9 Punkte zu tief, Chance/Risiko nur 0,80. Ziel 9 Minuten später erreicht."
+  "txt": "Auslöser 2,9 Punkte zu tief, Chance/Risiko nur 0,80. Ziel 9 Minuten später erreicht.",
+  "date": "2026-12-22",
+  "trade": false,
+  "pct": 0
  },
  {
   "d": "21.12.",
   "wd": "Mo",
   "plan": "A Sell unter 3.640,0",
-  "r": 0,
-  "txt": "Auslöser mit Chance/Risiko 0,84, kein Trade. Danach Stop um 0,2 Punkte überschritten."
+  "txt": "Auslöser mit Chance/Risiko 0,84, kein Trade. Danach Stop um 0,2 Punkte überschritten.",
+  "date": "2026-12-21",
+  "trade": false,
+  "pct": 0
  }
 ]

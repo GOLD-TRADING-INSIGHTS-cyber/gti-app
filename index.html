@@ -147,7 +147,7 @@ input,textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:
     <div class="bt2"><svg id="donut" viewBox="0 0 42 42" role="img" aria-label="Gewinner und Verlierer"></svg><div id="dtx"></div></div>
     <h3 style="font-size:17px;margin-top:16px">Pro Monat</h3>
     <div class="mon" id="mon"></div>
-    <div class="note">Simulation mit echten M1-Kursdaten. Die Pläne wurden nach festen Regeln automatisch aus den Zonen erstellt (Retest-Einstieg, letzter Einstieg 15:00 Uhr, Spread eingerechnet). Das sind keine echten Trades. Vergangene Ergebnisse sind keine Garantie für die Zukunft.</div>
+    <div class="note" id="btnote"></div>
   </div>
   <div class="card"><h3>Abends geprüft · echte Pläne</h3><div class="sum kpis" id="asum"></div></div>
   <div class="card" id="alist"></div>
@@ -200,7 +200,7 @@ async function load(){
   try{const r=await fetch('plan.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();P=parse(j.line);PAUSE_UNTIL=j.pause_until?new Date(j.pause_until+'T00:00'):null;NOTE=j.note||'';}
   catch(e){P=parse(EX0);}
   try{const r=await fetch('archive.json?t='+Date.now(),{cache:'no-store'});ARCH=await r.json();}catch(e){ARCH=[];}
-  try{const r=await fetch('backtest.json',{cache:'no-store'});BT=await r.json();}catch(e){BT=null;}
+  try{const r=await fetch('backtest.json',{cache:'no-store'});window.__BT=await r.json();}catch(e){window.__BT=null;}
 }
 function status(){
   const now=new Date(); const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -249,29 +249,41 @@ function calc(){
 }
 function arch(){
   if(!ARCH.length){$('asum').innerHTML='';$('alist').innerHTML='<div class="mute">Noch keine Einträge.</div>';return;}
-  const n=ARCH.length, tr=ARCH.filter(a=>a.r!==0).length, sum=ARCH.reduce((s,a)=>s+a.r,0);
-  $('asum').innerHTML=[['Tage',n],['Trades',tr],['Ergebnis',(sum>0?'+':'')+sum+' €']].map(([s,b])=>`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
-  $('alist').innerHTML=ARCH.map(a=>`<div class="day"><div><div class="d">${a.d}</div><div class="small mute">${a.wd}</div></div><div><b>${esc(a.plan)}</b><div class="small mute">${esc(a.txt)}</div></div><div class="r">${a.r} €</div></div>`).join('');
+  const eur=p=>(p>0?'+':p<0?'−':'')+Math.abs(Math.round(p*10))+' €';
+  const n=ARCH.length, tr=ARCH.filter(a=>a.trade).length, sum=ARCH.reduce((s,a)=>s+(+a.pct||0),0);
+  $('asum').innerHTML=[['Tage',n],['Trades',tr],['Ergebnis',eur(sum)]].map(([s,b])=>`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+  $('alist').innerHTML=ARCH.map(a=>`<div class="day"><div><div class="d">${esc(a.d)}</div><div class="small mute">${esc(a.wd)}</div></div><div><b>${esc(a.plan)}</b><div class="small mute">${esc(a.txt)}</div></div><div class="r">${a.trade?esc(eur(+a.pct)):'<span class="small mute">kein Trade</span>'}</div></div>`).join('');
 }
-
-let BT=null;
+const NEED=30;
+function realStats(){
+  const t=ARCH.filter(a=>a.trade&&a.date).sort((x,y)=>x.date<y.date?-1:1);
+  if(t.length<NEED) return null;
+  let e=0,pk=0,dd=0,st=0,mx=0; const pts=t.map(a=>{e+=+a.pct;pk=Math.max(pk,e);dd=Math.max(dd,pk-e);st=+a.pct<0?st+1:0;mx=Math.max(mx,st);return [a.date,Math.round(e*100)/100];});
+  const w=t.filter(a=>+a.pct>0),l=t.filter(a=>+a.pct<0),fd=d=>d.split('-').reverse().join('.');
+  return {real:true,von:fd(t[0].date),bis:fd(t[t.length-1].date),n:t.length,win:w.length,loss:l.length,sum:Math.round(e*10)/10,dd:Math.round(dd*10)/10,streak:mx,
+    avgwin:w.length?Math.round(w.reduce((s,a)=>s+ +a.pct,0)/w.length*100)/100:0,avgloss:l.length?Math.round(l.reduce((s,a)=>s+ +a.pct,0)/l.length*100)/100:0,pts};
+}
+let SRC=null;
 function bt(){
+  const BT=realStats()||window.__BT;
   if(!BT){$('btcard').style.display='none';return;}
   const pct=v=>(v>0?'+':'')+v.toLocaleString('de-DE',{maximumFractionDigits:1})+' %';
-  $('bth').textContent='Backtest seit Juni: '+pct(BT.sum)+' bei 1 % Risiko';
+  $('bth').textContent=(BT.real?'Echte Pläne seit '+BT.von.slice(0,6)+': ':'Backtest seit Juni: ')+pct(BT.sum)+' bei 1 % Risiko';
+  const done=ARCH.filter(a=>a.trade).length;
+  $('btnote').textContent=BT.real?'Ergebnisse der echten, morgens veröffentlichten Pläne, ausgewertet mit den Regeln Retest-Einstieg und 1 % Risiko. Vergangene Ergebnisse sind keine Garantie für die Zukunft.':'Simulation mit echten M1-Kursdaten. Die Pläne wurden nach festen Regeln automatisch aus den Zonen erstellt (Retest-Einstieg, letzter Einstieg 15:00 Uhr, Spread eingerechnet). Das sind keine echten Trades. Vergangene Ergebnisse sind keine Garantie für die Zukunft. Ab '+NEED+' echten Trades ersetzen die echten Ergebnisse diese Simulation (Stand: '+done+' von '+NEED+').';
   $('bts').textContent=BT.von+' bis '+BT.bis+' · '+BT.n+' Trades · bei 1.000 € Konto etwa '+(BT.sum>0?'+':'')+Math.round(BT.sum*10)+' € (ohne Zinseszins)';
   $('btk').innerHTML=[['Größter Rückgang','−'+BT.dd.toLocaleString('de-DE')+' %'],['Verluste in Folge','max. '+BT.streak],['Treffer',Math.round(100*BT.win/BT.n)+' %']].map(([a,b])=>`<div class="kpi"><b>${b}</b><span>${a}</span></div>`).join('');
   const C=2*Math.PI*15.9, f=BT.win/BT.n;
   $('donut').innerHTML=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--red)" stroke-width="6" opacity=".75"/><circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--grn)" stroke-width="6" stroke-dasharray="${f*C} ${C}" transform="rotate(-90 21 21)"/><text x="21" y="23.5" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">${Math.round(f*100)} %</text>`;
-  $('dtx').innerHTML=`<div><b style="color:var(--grn)">${BT.win} Gewinner</b> · im Schnitt +${BT.avgwin.toLocaleString('de-DE')} %</div><div><b style="color:var(--red)">${BT.loss} Verlierer</b> · je −1 %</div><div class="small mute" style="margin-top:6px">Weniger als jeder zweite Trade gewinnt. Im Plus liegt das System nur, weil ein Gewinner im Schnitt mehr als doppelt so groß ist wie ein Verlust.</div>`;
+  $('dtx').innerHTML=`<div><b style="color:var(--grn)">${BT.win} Gewinner</b> · im Schnitt +${BT.avgwin.toLocaleString('de-DE')} %</div><div><b style="color:var(--red)">${BT.loss} Verlierer</b> · im Schnitt ${BT.avgloss.toLocaleString('de-DE')} %</div><div class="small mute" style="margin-top:6px">Weniger als jeder zweite Trade gewinnt. Im Plus liegt das System nur, weil ein Gewinner im Schnitt mehr als doppelt so groß ist wie ein Verlust.</div>`;
   const mo={},mn=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];let prev=0;
   BT.pts.forEach(([d,e])=>{const k=d.slice(0,7);mo[k]=(mo[k]||0)+(e-prev);prev=e;});
   const mx=Math.max(...Object.values(mo).map(Math.abs));
   $('mon').innerHTML=Object.entries(mo).map(([k,v])=>`<div><span>${mn[+k.slice(5)-1]}</span><span><i style="width:${Math.abs(v)/mx*100}%;background:${v>=0?'var(--grn)':'var(--red)'}"></i></span><b style="text-align:right">${pct(Math.round(v*10)/10)}</b></div>`).join('');
-  draw();
+  SRC=BT; draw();
 }
 function draw(){
-  const el=$('eq'); if(!BT||!el.clientWidth) return;
+  const BT=SRC; const el=$('eq'); if(!BT||!el.clientWidth) return;
   const W=el.clientWidth,H=190,p=[[0,0]].concat(BT.pts.map((x,i)=>[i+1,x[1]]));
   const mn=Math.min(0,...p.map(x=>x[1])),mx=Math.max(...p.map(x=>x[1]));
   const X=i=>34+i/(p.length-1)*(W-44),Y=v=>12+(1-(v-mn)/(mx-mn||1))*(H-34);
