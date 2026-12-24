@@ -71,6 +71,11 @@ h3{font-size:19px;margin-bottom:8px}
 .pill.s{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
 .pill.b{background:color-mix(in srgb,var(--grn) 16%,transparent);color:var(--grn)}
 .pill.n{background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--gold2)}
+.cp{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.cp:first-child{margin-top:12px}
+.cp b{font:700 18px Outfit,sans-serif}
+.cpb{min-height:44px;min-width:104px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer}
+.cpb.ok{background:var(--gold);color:#14212a;border-color:var(--gold)}
 .disc{font-size:13px;color:var(--mute);margin:8px 18px 0}
 </style>
 <section class="view on" id="v-heute">
@@ -81,6 +86,7 @@ h3{font-size:19px;margin-bottom:8px}
     <div class="ladder" id="ladder" aria-label="Preisleiter mit Auslöser, Ziel und Stop"></div>
     <div class="kpis" id="kpis"></div>
     <div class="euro" id="euro"></div>
+    <div id="copy"></div>
     <div class="small mute" style="margin-top:8px">Beispielkonto 1.000 €, 1 % Risiko pro Trade. Rechenbeispiel, kein Kontostand.</div>
   </div>
   <div class="card"><h3>Pausen heute</h3><div id="pausen"></div></div>
@@ -190,7 +196,7 @@ function render(){
   const ds=P.date.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
   $('hdate').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   $('pdate').textContent='Plan vom '+wd[P.date.getDay()]+', '+ds;
-  if(P.noplan){$('ptitle').textContent='Heute kein Plan.';$('psub').textContent='Zinsentscheid: Gold springt unberechenbar. Lieber ein Trade weniger.';['ladder','kpis','euro'].forEach(i=>$(i).innerHTML='');}
+  if(P.noplan){$('ptitle').textContent='Heute kein Plan.';$('psub').textContent='Zinsentscheid: Gold springt unberechenbar. Lieber ein Trade weniger.';['ladder','kpis','euro','copy'].forEach(i=>$(i).innerHTML='');}
   else{
     const a=P.main[0]; const risk=Math.abs(a.trig-a.sl), rew=Math.abs(a.tp-a.trig), rr=rew/risk;
     $('ptitle').textContent='Plan '+a.k+': '+(a.buy?'Kaufen über ':'Verkaufen unter ')+de(a.trig);
@@ -205,6 +211,7 @@ function render(){
     $('ladder').innerHTML=h;
     $('kpis').innerHTML=[['Stop',de(risk)+' Pkt'],['Ziel',de(rew)+' Pkt'],['Ziel ÷ Stop',rr.toLocaleString('de-DE',{maximumFractionDigits:1})]].map(([s,b])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
     $('euro').innerHTML=`<div class="l">Stop −10 €</div><div class="w">Ziel +${Math.round(rr*10)} €</div>`;
+    $('copy').innerHTML=P.main.map(m=>[['Plan '+m.k+' · Auslöser',m.trig],['Plan '+m.k+' · Stop',m.sl],['Plan '+m.k+' · Ziel',m.tp]].map(([l,v])=>`<div class="cp"><span><span class="small mute">${l}</span><br><b>${de(v)}</b></span><button class="cpb" type="button" data-v="${v}">Kopieren</button></div>`).join('')).join('')+'<div class="small mute" style="margin-top:6px">Zum Eintragen in deine Trading-App. Ob und wie du handelst, entscheidest du selbst.</div>';
     if(!$('stp').dataset.touched){$('stp').value=risk.toFixed(1);$('crv').value=rr.toFixed(1);}
   }
   $('pausen').innerHTML=P.pause.length?P.pause.map(([x,z])=>`<div class="row"><span>${hm(x)} – ${hm(z)}</span><span class="pill n">Kein Einstieg</span></div>`).join(''):'<div class="mute">Keine News-Pausen.</div>';
@@ -225,7 +232,8 @@ function arch(){
   $('asum').innerHTML=[['Tage',n],['Trades',tr],['Ergebnis',(sum>0?'+':'')+sum+' €']].map(([s,b])=>`<div class="kpi"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
   $('alist').innerHTML=ARCH.map(a=>`<div class="day"><div><div class="d">${a.d}</div><div class="small mute">${a.wd}</div></div><div><b>${esc(a.plan)}</b><div class="small mute">${esc(a.txt)}</div></div><div class="r">${a.r} €</div></div>`).join('');
 }
-function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));scrollTo(0,0);}
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.addEventListener('click',async e=>{const b=e.target.closest('.cpb');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.v);b.textContent='Kopiert ✓';b.classList.add('ok');setTimeout(()=>{b.textContent='Kopieren';b.classList.remove('ok')},1500);}catch(err){b.textContent=b.dataset.v;}});
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));scrollTo(0,0);}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
 ['kto','rsk','stp','crv','fx'].forEach(i=>$(i).addEventListener('input',()=>{if(i==='stp'||i==='crv')$(i).dataset.touched=1;calc();}));
 render0();load().then(()=>{render();arch();});setInterval(status,30000);
