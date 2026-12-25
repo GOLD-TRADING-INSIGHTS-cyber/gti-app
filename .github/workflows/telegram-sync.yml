@@ -1,0 +1,27 @@
+name: Telegram-Sync
+on:
+  schedule:
+    - cron: "*/10 5-21 * * 1-5"   # Mo–Fr alle 10 Min. (UTC), GitHub startet oft einige Minuten später
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: telegram-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install beautifulsoup4==4.12.3
+      - run: python tools/telegram_sync.py
+      - name: Änderungen speichern
+        run: |
+          if [ -n "$(git status --porcelain plan.json archive.json)" ]; then
+            git config user.name "GTI Telegram-Sync"
+            git config user.email "actions@users.noreply.github.com"
+            git add plan.json archive.json
+            git commit -m "Telegram-Sync"
+            git push
+          fi
