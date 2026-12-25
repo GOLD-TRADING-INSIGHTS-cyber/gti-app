@@ -1,21 +1,25 @@
 [
  {
+  "date": "2026-12-23",
   "d": "23.12.",
   "wd": "Mi",
   "plan": "A Sell unter 3.585,8",
-  "txt": "Auslöser kam im News-Fenster und 7,7 Punkte zu weit. Ziel 16:18 erreicht, ohne uns.",
-  "date": "2026-12-23",
   "trade": false,
-  "pct": 0
+  "pct": 0.0,
+  "txt": "0 Punkte · 0 € – kein Trade nach Regel.",
+  "post": "https://t.me/GoldTradingInsights/259",
+  "src": "telegram"
  },
  {
+  "date": "2026-12-22",
   "d": "22.12.",
   "wd": "Di",
   "plan": "A Sell unter 3.585,8",
-  "txt": "Auslöser 2,9 Punkte zu tief, Chance/Risiko nur 0,80. Ziel 9 Minuten später erreicht.",
-  "date": "2026-12-22",
   "trade": false,
-  "pct": 0
+  "pct": 0.0,
+  "txt": "0 Punkte · 0 € – kein Trade nach Regel.",
+  "post": "https://t.me/GoldTradingInsights/255",
+  "src": "telegram"
  },
  {
   "d": "21.12.",
@@ -25,5 +29,27 @@
   "date": "2026-12-21",
   "trade": false,
   "pct": 0
+ },
+ {
+  "date": "2026-12-18",
+  "d": "18.12.",
+  "wd": "Fr",
+  "plan": "A Buy über 3.691,5",
+  "trade": false,
+  "pct": 0.0,
+  "txt": "0 Punkte · mit 1.000 € Beispielkonto 0 € – kein Trade, kein Risiko",
+  "post": "https://t.me/GoldTradingInsights/242",
+  "src": "telegram"
+ },
+ {
+  "date": "2026-12-16",
+  "d": "16.12.",
+  "wd": "Mi",
+  "plan": "A Buy über 3.693",
+  "trade": true,
+  "pct": 1.9,
+  "txt": "+14 Punkte (+1,9 % bei 1 % Risiko)",
+  "post": "https://t.me/GoldTradingInsights/236",
+  "src": "telegram"
  }
 ]
