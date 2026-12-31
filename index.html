@@ -112,7 +112,7 @@ details.allz{margin-top:12px}details.allz summary{cursor:pointer;font-weight:700
 .kzr{display:grid;grid-template-columns:78px 1fr 1fr;gap:6px;align-items:center;margin-top:6px}
 .kzr .lab{font-size:13px;color:var(--mute);font-weight:600}
 .kzr .cpb{min-width:0;padding:0 8px;font-size:15px;font-weight:700;color:var(--tc);border-color:color-mix(in srgb,var(--tc) 60%,var(--line))}
-.kzr .cpb.al{border-style:dashed}
+.kzr .cpb.al{border-style:dashed;color:var(--red);border-color:color-mix(in srgb,var(--red) 65%,var(--line))}
 .lvr b{color:var(--tc)}.lvr{border-left:5px solid var(--tc);padding-left:8px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:700;margin:6px 0}
 .legend span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:currentColor;margin-right:5px;vertical-align:-1px}
@@ -121,7 +121,7 @@ details.allz{margin-top:12px}details.allz summary{cursor:pointer;font-weight:700
   <div class="card" id="zcard" hidden>
     <div class="zhead"><h3 style="margin:0">Zonen heute</h3><span class="small mute" id="zstamp"></span></div>
     <div class="old" id="zold" hidden></div>
-    <div class="legend"><span style="color:var(--h4)">H4</span><span style="color:var(--h1)">H1</span><span style="color:var(--m15)">M15</span><em class="mute" style="font-weight:600;font-style:normal">Rangfolge: H4 vor H1 vor M15</em></div>
+    <div class="legend"><span style="color:var(--h4)">H4</span><span style="color:var(--h1)">H1</span><span style="color:var(--m15)">M15</span><span style="color:var(--red)">Alarm</span><em class="mute" style="font-weight:600;font-style:normal">Rangfolge: H4 vor H1 vor M15</em></div>
     <p class="small mute" style="margin:4px 0"><b>Key Level</b> = die Linie zum Einzeichnen. <b>Alarm</b> = 1,5 Punkte jenseits der Zone. Ein Signal gibt es erst, wenn die M15-Kerze <b>jenseits des Alarm-Preises</b> schließt – dort kommt auch die Limit-Order hin.</p>
     <div id="zkey"></div>
     <details class="allz"><summary id="zsum">Alle Linien</summary><div id="zall"></div></details>
