@@ -70,6 +70,14 @@ input,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border-radius
 </section>
 
 <section class="card">
+  <h2>Anleitungs-Videos</h2>
+  <p class="mute" style="margin:0">YouTube-Link einfügen (auch Shorts-Links gehen). Leer lassen = „Video kommt bald“.</p>
+  <div id="vform"></div>
+  <button class="btn" id="vsend" type="button">Videos speichern</button>
+  <div class="msg" id="vmsg" role="status"></div>
+</section>
+
+<section class="card">
   <h2>Abend-Check eintragen</h2>
   <div class="two">
     <div><label for="adate">Datum</label><input id="adate" type="date"></div>
@@ -99,7 +107,7 @@ $('tsave').addEventListener('click',async()=>{
   try{const r=await fetch(`https://api.github.com/repos/${OWNER}/${REPO}`,{headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}});
     const j=await r.json(); if(!r.ok) throw j.message||r.status;
     if(!(j.permissions&&j.permissions.push)) throw 'Token hat keine Schreibrechte für gti-app.';
-    TOK=t; try{localStorage.setItem('gti-token',t)}catch(e){} $('tok').value=''; $('lmsg').textContent=''; showTok(); loadArch();
+    TOK=t; try{localStorage.setItem('gti-token',t)}catch(e){} $('tok').value=''; $('lmsg').textContent=''; showTok(); loadArch(); loadVid();
   }catch(e){$('lmsg').innerHTML='<span class="err">Zugang geht nicht: '+esc(e)+'</span>';}
 });
 $('tdel').addEventListener('click',()=>{TOK='';try{localStorage.removeItem('gti-token')}catch(e){}showTok();});
@@ -146,6 +154,21 @@ $('zsend').addEventListener('click',async()=>{
     await putFile('zones.json',JSON.stringify(z,null,1)+'\n',sha,'Zonen '+z.date);out.innerHTML='<span class="ok">Online ✓ In 1–2 Minuten in der App sichtbar.</span>';}
   catch(e){out.innerHTML='<span class="err">Fehler: '+esc(e)+'</span>';}
 });
+
+let VID=[],VSHA;
+async function loadVid(){
+  try{ if(TOK){const f=await getFile('videos.json');VID=JSON.parse(f.text);VSHA=f.sha;} else {VID=await (await fetch('videos.json?t='+Date.now())).json();} }catch(e){VID=[];}
+  $('vform').innerHTML=VID.map((v,i)=>`<label for="vu${i}">${esc(v.title)}</label><input id="vu${i}" type="url" inputmode="url" placeholder="https://youtu.be/…" value="${esc(v.url||'')}">`).join('');
+}
+$('vsend').addEventListener('click',async()=>{
+  const out=$('vmsg'); if(!TOK){out.innerHTML='<span class="err">Erst oben den Zugang speichern.</span>';return;}
+  const bad=VID.map((v,i)=>$('vu'+i).value.trim()).find(u=>u&&!/(youtu\.be\/|youtube\.com\/)/.test(u));
+  if(bad){out.innerHTML='<span class="err">Das ist kein YouTube-Link: '+esc(bad)+'</span>';return;}
+  VID.forEach((v,i)=>v.url=$('vu'+i).value.trim()); out.textContent='Sende …';
+  try{const f=await getFile('videos.json');await putFile('videos.json',JSON.stringify(VID,null,1)+'\n',f.sha,'Anleitungs-Videos');out.innerHTML='<span class="ok">Gespeichert ✓ In 1–2 Minuten in der App.</span>';}
+  catch(e){out.innerHTML='<span class="err">Fehler: '+esc(e)+'</span>';}
+});
+loadVid();
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 async function loadArch(){
   if(!TOK) return;

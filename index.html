@@ -181,11 +181,34 @@ input,textarea{width:100%;font-size:16px;padding:12px;border-radius:12px;border:
   <p class="disc">Ergebnisse in Punkten und in % bei 1 % Risiko. Auch Tage ohne Trade werden gezeigt.</p>
 </section>
 
+<style>
+.vid{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.vid:first-of-type{border-top:0}
+.vid .th{width:120px;aspect-ratio:16/9;border-radius:10px;background:linear-gradient(160deg,var(--pet),var(--pet2));display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.vid .th img{width:100%;height:100%;object-fit:cover}
+.vid .th span{position:absolute;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.vid b{display:block;font:700 16px Outfit,sans-serif}
+.vid.soon{opacity:.6}
+.steps li{margin:6px 0}
+</style>
+<section class="view" id="v-anleitung">
+  <div class="card"><h3>So nutzt du den Plan</h3>
+    <ol class="steps" style="margin:0;padding-left:20px">
+      <li>Morgens um 08:00 Plan und Zonen ansehen.</li>
+      <li>Alarm-Preise aus „Zonen heute“ kopieren und in MT5 als Kursalarm eintragen.</li>
+      <li>Kommt der Alarm: prüfen, ob die M15-Kerze außerhalb der Zone geschlossen hat.</li>
+      <li>Wenn ja: Limit-Order mit Stop und Ziel eingeben. Neue Einstiege nur bis 15:00.</li>
+    </ol>
+  </div>
+  <div class="card"><h3>Anleitungs-Videos</h3><div id="vlist"></div></div>
+  <p class="disc">Nur Bildungszwecke, keine Anlageberatung.</p>
+</section>
+
 </main>
 
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center}
-nav div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:520px}
+nav div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:520px}
 nav button{border:0;background:none;color:var(--mute);padding:10px 4px 14px;min-height:56px;font-size:13px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
 nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
 nav button.on{color:var(--gold2)}
@@ -194,6 +217,7 @@ nav button.on{color:var(--gold2)}
   <button class="on" data-v="heute" type="button"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Heute</button>
   <button data-v="rechner" type="button"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>Rechner</button>
   <button data-v="archiv" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Archiv</button>
+  <button data-v="anleitung" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>Anleitung</button>
 </div></nav>
 </div>
 
@@ -228,6 +252,7 @@ async function load(){
   catch(e){P=parse(EX0);}
   try{const r=await fetch('archive.json?t='+Date.now(),{cache:'no-store'});ARCH=await r.json();}catch(e){ARCH=[];}
   try{const r=await fetch('backtest.json',{cache:'no-store'});window.__BT=await r.json();}catch(e){window.__BT=null;}
+  try{const r=await fetch('videos.json?t='+Date.now(),{cache:'no-store'});if(r.ok)window.__V=await r.json();}catch(e){window.__V=null;}
   try{const r=await fetch('zones.json?t='+Date.now(),{cache:'no-store'});if(r.ok)window.__Z=await r.json();}catch(e){window.__Z=null;}
 }
 function status(){
@@ -309,6 +334,15 @@ function zones(){
   }
   $('zall').innerHTML=a; $('zsum').textContent='Alle Linien ('+lv.length+') zum Einzeichnen';
 }
+
+function ytid(u){const m=String(u||'').match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:null;}
+function videos(){
+  const V=window.__V||[];
+  $('vlist').innerHTML=V.length?V.map(v=>{const id=ytid(v.url);
+    const th=id?`<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><span>▶</span>`:'<span>▶</span>';
+    const inner=`<div class="th">${th}</div><div><b>${esc(v.title)}</b><div class="small mute">${esc(v.sub||'')}</div>${id?'':'<div class="small" style="color:var(--gold2);font-weight:700">Video kommt bald</div>'}</div>`;
+    return id?`<a class="vid" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${inner}</a>`:`<div class="vid soon">${inner}</div>`;}).join(''):'<div class="mute">Noch keine Videos.</div>';
+}
 function calc(){
   const k=+$('kto').value||0,r=+$('rsk').value||0,s=+$('stp').value||0,c=+$('crv').value||0,fx=+$('fx').value||0;
   const eur=k*r/100; const lot=s>0?Math.floor(eur*fx/(s*100)*100)/100:0;
@@ -370,7 +404,7 @@ function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggl
 document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));scrollTo(0,0);}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
 ['kto','rsk','stp','crv','fx'].forEach(i=>$(i).addEventListener('input',()=>{if(i==='stp'||i==='crv')$(i).dataset.touched=1;calc();}));
-render0();load().then(()=>{render();zones();arch();bt();});setInterval(status,30000);
+render0();load().then(()=>{render();zones();videos();arch();bt();});setInterval(status,30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
