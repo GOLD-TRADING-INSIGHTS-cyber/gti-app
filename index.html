@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#061e24);--card:light-dark(#ffffff,#0b2c34);--ink:light-dark(#0b2228,#eaf2f1);--mute:light-dark(#5a6f73,#9db3b6);--line:light-dark(#d6e2e0,#17424b);--pet:#0f4c5c;--pet2:#0a3640;--gold:#d4af37;--gold2:light-dark(#9a7a12,#e6c65a);--red:light-dark(#c0392b,#ff7a6b);--grn:light-dark(#11875d,#4fd8a0)}
+:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#061e24);--card:light-dark(#ffffff,#0b2c34);--ink:light-dark(#0b2228,#eaf2f1);--mute:light-dark(#5a6f73,#9db3b6);--line:light-dark(#d6e2e0,#17424b);--pet:#0f4c5c;--pet2:#0a3640;--gold:#d4af37;--gold2:light-dark(#9a7a12,#e6c65a);--red:light-dark(#c0392b,#ff7a6b);--grn:light-dark(#11875d,#4fd8a0);--h4:light-dark(#a8820f,#e6c65a);--h1:light-dark(#1d64c8,#64a8ff);--m15:light-dark(#111111,#eeeeee)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -106,11 +106,23 @@ details.allz{margin-top:12px}details.allz summary{cursor:pointer;font-weight:700
 .lvr b{font:700 15px Outfit,sans-serif}
 .lvr .cpb{min-width:0;min-height:40px;padding:0 10px;font-size:13px}
 .old{font-size:13px;color:var(--red);margin-top:4px}
+.kz2{border-left:6px solid var(--tc);padding:10px 0 10px 12px;margin:8px 0;border-radius:4px}
+.kz2 .kzh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.kz2 .tf{font:700 15px Outfit,sans-serif;color:var(--tc)}
+.kzr{display:grid;grid-template-columns:78px 1fr 1fr;gap:6px;align-items:center;margin-top:6px}
+.kzr .lab{font-size:13px;color:var(--mute);font-weight:600}
+.kzr .cpb{min-width:0;padding:0 8px;font-size:15px;font-weight:700;color:var(--tc);border-color:color-mix(in srgb,var(--tc) 60%,var(--line))}
+.kzr .cpb.al{border-style:dashed}
+.lvr b{color:var(--tc)}.lvr{border-left:5px solid var(--tc);padding-left:8px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:700;margin:6px 0}
+.legend span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:currentColor;margin-right:5px;vertical-align:-1px}
+
 </style>
   <div class="card" id="zcard" hidden>
     <div class="zhead"><h3 style="margin:0">Zonen heute</h3><span class="small mute" id="zstamp"></span></div>
     <div class="old" id="zold" hidden></div>
-    <p class="small mute" style="margin:6px 0 4px">Key Zones aus H4 und H1. Die Knöpfe kopieren den Alarm-Preis 1,5 Punkte über bzw. unter der Zone. Kommt der Alarm, prüfst du den M15-Schluss.</p>
+    <div class="legend"><span style="color:var(--h4)">H4</span><span style="color:var(--h1)">H1</span><span style="color:var(--m15)">M15</span><em class="mute" style="font-weight:600;font-style:normal">Rangfolge: H4 vor H1 vor M15</em></div>
+    <p class="small mute" style="margin:4px 0">Key Level = die Linie zum Einzeichnen. Alarm = 1,5 Punkte über bzw. unter der Zone; kommt er, prüfst du den M15-Schluss.</p>
     <div id="zkey"></div>
     <details class="allz"><summary id="zsum">Alle Linien</summary><div id="zall"></div></details>
     <div class="small mute" style="margin-top:8px">Preise vom Broker-Chart (Serverzeit). Bei anderen Brokern können die Kurse leicht abweichen.</div>
@@ -311,26 +323,28 @@ function parseZ(txt){
 const ZB=1.5;
 function zones(){
   const de2=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const tc=tf=>/H4/.test(tf)?'var(--h4)':/H1/.test(tf)?'var(--h1)':'var(--m15)';
   const Z=window.__Z; if(!Z||!Z.items||!Z.items.length){$('zcard').hidden=true;return;}
   $('zcard').hidden=false;
   const [y,mo,d]=Z.date.split('-');
-  $('zstamp').textContent='Stand '+d+'.'+mo+'. '+Z.time+(Z.price?' · Kurs '+de(Z.price):'');
+  $('zstamp').textContent='Stand '+d+'.'+mo+'. '+Z.time+(Z.price?' · Kurs '+de2(Z.price):'');
   const zd=new Date(+y,mo-1,+d), now=new Date(), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const age=(t0-zd)/864e5; $('zold').hidden=age<=3; $('zold').textContent='Diese Zonen sind vom '+d+'.'+mo+'. – neue kommen mit dem nächsten Plan.';
-  const btn=(v,l,c)=>`<button class="cpb ${c}" type="button" data-v="${v.toFixed(2)}" data-l="${esc(l)}">${esc(l)}</button>`;
+  const btn=(v,l,c)=>`<button class="cpb ${c}" type="button" data-v="${v.toFixed(2)}" data-l="${esc(l)}" aria-label="${esc(l)} kopieren">${esc(l)}</button>`;
   const key=Z.items.filter(z=>z.key);
   let h='',done=false;
   for(const z of key){
     if(!done&&Z.price!=null&&z.hi<Z.price){h+=`<div class="now">Kurs ${de2(Z.price)}</div>`;done=true;}
-    h+=`<div class="kz"><div><div class="rg">${de2(z.lo)} – ${de2(z.hi)}</div><div class="small mute">${esc(z.tf)} · ${z.tests}× getestet</div></div>
-      <div class="btns">${btn(z.hi+ZB,'↑ '+de2(z.hi+ZB),'up')}${btn(z.lo-ZB,'↓ '+de2(z.lo-ZB),'dn')}</div></div>`;
+    h+=`<div class="kz2" style="--tc:${tc(z.tf)}"><div class="kzh"><span class="tf">${esc(z.tf)} Key Zone</span><span class="small mute">${z.tests}× getestet</span></div>
+      <div class="kzr"><span class="lab">Key Level</span>${btn(z.hi,de2(z.hi),'klv')}${btn(z.lo,de2(z.lo),'klv')}</div>
+      <div class="kzr"><span class="lab">Alarm</span>${btn(z.hi+ZB,'↑ '+de2(z.hi+ZB),'al')}${btn(z.lo-ZB,'↓ '+de2(z.lo-ZB),'al')}</div></div>`;
   }
   if(!done&&Z.price!=null) h+=`<div class="now">Kurs ${de2(Z.price)}</div>`;
   $('zkey').innerHTML=key.length?h:'<div class="mute small">Heute keine Key Zone. Alle Linien stehen unten.</div>';
   const lv=Z.items.filter(z=>!z.key); let a='',dn=false;
   for(const z of lv){
     if(!dn&&Z.price!=null&&z.hi<Z.price){a+=`<div class="now">Kurs ${de2(Z.price)}</div>`;dn=true;}
-    a+=`<div class="lvr"><b>${de2(z.hi)}</b><span><span class="pill ${z.side==='r'?'s':'b'}">${z.side==='r'?'Widerstand':'Unterstützung'}</span> <span class="small mute">${esc(z.tf)} ${esc(z.kind)} · ${z.tests}×</span></span>${btn(z.hi,'Kopieren','')}</div>`;
+    a+=`<div class="lvr" style="--tc:${tc(z.tf)}"><b>${de2(z.hi)}</b><span><span class="pill ${z.side==='r'?'s':'b'}">${z.side==='r'?'Widerstand':'Unterstützung'}</span> <span class="small mute">${esc(z.tf)} ${esc(z.kind)} · ${z.tests}×</span></span>${btn(z.hi,'Kopieren','')}</div>`;
   }
   $('zall').innerHTML=a; $('zsum').textContent='Alle Linien ('+lv.length+') zum Einzeichnen';
 }
