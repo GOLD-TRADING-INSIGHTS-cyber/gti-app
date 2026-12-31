@@ -60,6 +60,16 @@ input,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border-radius
 </section>
 
 <section class="card">
+  <h2>Zonen von heute</h2>
+  <p class="mute" style="margin:0">Im MT5 das Skript „GTI Zonen senden“ starten, im Fenster Strg+C drücken und hier einfügen.</p>
+  <label for="ztxt">Text aus dem Zonen-Fenster (#GTI-ZONEN …)</label>
+  <textarea id="ztxt" rows="7" placeholder="#GTI-ZONEN XAUUSD 2027.01.04 07:45 (Serverzeit)"></textarea>
+  <div class="mute" id="zprev"></div>
+  <button class="btn" id="zsend" type="button">Zonen veröffentlichen</button>
+  <div class="msg" id="zmsg" role="status"></div>
+</section>
+
+<section class="card">
   <h2>Abend-Check eintragen</h2>
   <div class="two">
     <div><label for="adate">Datum</label><input id="adate" type="date"></div>
@@ -110,6 +120,30 @@ $('psend').addEventListener('click',async()=>{
   const obj={line:$('line').value.trim()}; if($('pon').checked&&$('pdate').value){obj.pause_until=$('pdate').value;obj.note=$('pnote').value.trim();}
   out.textContent='Sende …';
   try{const f=await getFile('plan.json');await putFile('plan.json',JSON.stringify(obj,null,1)+'\n',f.sha,'Plan '+parse(obj.line).date);out.innerHTML='<span class="ok">Online ✓ In 1–2 Minuten in der App sichtbar.</span>';}
+  catch(e){out.innerHTML='<span class="err">Fehler: '+esc(e)+'</span>';}
+});
+function parseZ(txt){
+  const L=String(txt).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const h=L.find(l=>/^#GTI-ZONEN/.test(l)); if(!h) throw 'Kein #GTI-ZONEN gefunden.';
+  const m=h.match(/(\d{4})[.\-](\d{2})[.\-](\d{2})\s+(\d{1,2}:\d{2})/); if(!m) throw 'Kein Datum in der #GTI-ZONEN-Zeile.';
+  const k=L.find(l=>/^Kurs:/i.test(l)); const price=k?parseFloat(k.replace(/[^\d.]/g,'')):null;
+  const items=[];
+  for(const l of L){const x=l.match(/^(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*\|\s*(.+?)\s*\|\s*(\d+)\s*x/i); if(!x) continue;
+    const a=+x[1],b=x[2]?+x[2]:a, lab=x[3], tf=(lab.match(/H4\/H1|H4|H1|M15/)||[''])[0];
+    items.push({lo:Math.min(a,b),hi:Math.max(a,b),key:/Key Zone/i.test(lab),tf,
+      side:/Widerstand/i.test(lab)?'r':/Unterst/i.test(lab)?'s':(price!=null&&a>price?'r':'s'),
+      kind:(lab.match(/Level|Swing|Key Zone/i)||[''])[0],tests:+x[4]});}
+  if(!items.length) throw 'Keine Zonen-Zeilen erkannt.';
+  items.sort((p,q)=>q.hi-p.hi);
+  return {date:`${m[1]}-${m[2]}-${m[3]}`,time:m[4],price,items};
+}
+$('ztxt').addEventListener('input',()=>{try{const z=parseZ($('ztxt').value);$('zprev').innerHTML='<span class="ok">Erkannt: '+z.date+' '+z.time+' · '+z.items.filter(x=>x.key).length+' Key Zones, '+z.items.length+' Linien</span>';}catch(e){$('zprev').textContent=$('ztxt').value.trim()?e:'';}});
+$('zsend').addEventListener('click',async()=>{
+  const out=$('zmsg'); if(!TOK){out.innerHTML='<span class="err">Erst oben den Zugang speichern.</span>';return;}
+  let z; try{z=parseZ($('ztxt').value);}catch(e){out.innerHTML='<span class="err">'+esc(e)+'</span>';return;}
+  z.src='manual'; out.textContent='Sende …';
+  try{let sha; try{sha=(await getFile('zones.json')).sha;}catch(e){sha=undefined;}
+    await putFile('zones.json',JSON.stringify(z,null,1)+'\n',sha,'Zonen '+z.date);out.innerHTML='<span class="ok">Online ✓ In 1–2 Minuten in der App sichtbar.</span>';}
   catch(e){out.innerHTML='<span class="err">Fehler: '+esc(e)+'</span>';}
 });
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];

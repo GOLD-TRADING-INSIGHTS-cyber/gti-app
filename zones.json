@@ -1,0 +1,206 @@
+{
+ "date": "2026-12-31",
+ "time": "19:02",
+ "price": 3575.34,
+ "items": [
+  {
+   "lo": 3641.43,
+   "hi": 3641.43,
+   "key": false,
+   "tf": "H4",
+   "side": "r",
+   "kind": "Level",
+   "tests": 13
+  },
+  {
+   "lo": 3630.63,
+   "hi": 3630.63,
+   "key": false,
+   "tf": "H4",
+   "side": "r",
+   "kind": "Level",
+   "tests": 13
+  },
+  {
+   "lo": 3627.66,
+   "hi": 3627.66,
+   "key": false,
+   "tf": "H4",
+   "side": "r",
+   "kind": "Swing",
+   "tests": 11
+  },
+  {
+   "lo": 3624.02,
+   "hi": 3624.02,
+   "key": false,
+   "tf": "H4",
+   "side": "r",
+   "kind": "Swing",
+   "tests": 0
+  },
+  {
+   "lo": 3621.75,
+   "hi": 3621.75,
+   "key": false,
+   "tf": "H4",
+   "side": "r",
+   "kind": "Level",
+   "tests": 7
+  },
+  {
+   "lo": 3613.55,
+   "hi": 3613.55,
+   "key": false,
+   "tf": "H4",
+   "side": "r",
+   "kind": "Swing",
+   "tests": 17
+  },
+  {
+   "lo": 3606.56,
+   "hi": 3606.56,
+   "key": false,
+   "tf": "H1",
+   "side": "r",
+   "kind": "Level",
+   "tests": 7
+  },
+  {
+   "lo": 3585.19,
+   "hi": 3585.19,
+   "key": false,
+   "tf": "H1",
+   "side": "r",
+   "kind": "Level",
+   "tests": 9
+  },
+  {
+   "lo": 3581.64,
+   "hi": 3583.66,
+   "key": true,
+   "tf": "H4/H1",
+   "side": "r",
+   "kind": "Key Zone",
+   "tests": 8
+  },
+  {
+   "lo": 3583.33,
+   "hi": 3583.33,
+   "key": false,
+   "tf": "H1",
+   "side": "r",
+   "kind": "Level",
+   "tests": 3
+  },
+  {
+   "lo": 3581.64,
+   "hi": 3581.64,
+   "key": false,
+   "tf": "H4",
+   "side": "r",
+   "kind": "Swing",
+   "tests": 3
+  },
+  {
+   "lo": 3577.76,
+   "hi": 3579.38,
+   "key": true,
+   "tf": "H4/H1",
+   "side": "r",
+   "kind": "Key Zone",
+   "tests": 2
+  },
+  {
+   "lo": 3579.38,
+   "hi": 3579.38,
+   "key": false,
+   "tf": "H4",
+   "side": "r",
+   "kind": "Level",
+   "tests": 2
+  },
+  {
+   "lo": 3571.1,
+   "hi": 3573.93,
+   "key": true,
+   "tf": "H4/H1",
+   "side": "s",
+   "kind": "Key Zone",
+   "tests": 3
+  },
+  {
+   "lo": 3573.93,
+   "hi": 3573.93,
+   "key": false,
+   "tf": "H1",
+   "side": "s",
+   "kind": "Level",
+   "tests": 3
+  },
+  {
+   "lo": 3572.72,
+   "hi": 3572.72,
+   "key": false,
+   "tf": "H4",
+   "side": "s",
+   "kind": "Swing",
+   "tests": 6
+  },
+  {
+   "lo": 3567.89,
+   "hi": 3569.7,
+   "key": true,
+   "tf": "H4/H1",
+   "side": "s",
+   "kind": "Key Zone",
+   "tests": 9
+  },
+  {
+   "lo": 3568.08,
+   "hi": 3568.08,
+   "key": false,
+   "tf": "H4",
+   "side": "s",
+   "kind": "Swing",
+   "tests": 9
+  },
+  {
+   "lo": 3558.71,
+   "hi": 3558.71,
+   "key": false,
+   "tf": "H1",
+   "side": "s",
+   "kind": "Level",
+   "tests": 6
+  },
+  {
+   "lo": 3556.56,
+   "hi": 3556.56,
+   "key": false,
+   "tf": "H1",
+   "side": "s",
+   "kind": "Level",
+   "tests": 10
+  },
+  {
+   "lo": 3530.7,
+   "hi": 3530.7,
+   "key": false,
+   "tf": "H4",
+   "side": "s",
+   "kind": "Level",
+   "tests": 5
+  },
+  {
+   "lo": 3509.1,
+   "hi": 3509.1,
+   "key": false,
+   "tf": "H4",
+   "side": "s",
+   "kind": "Swing",
+   "tests": 0
+  }
+ ],
+ "src": "manual"
+}

@@ -1,4 +1,4 @@
-"""Holt den GTI-Plan und die Abend-Ergebnisse aus dem öffentlichen Telegram-Kanal
+"""Holt den GTI-Plan, die Zonen (#GTI-ZONEN) und die Abend-Ergebnisse aus dem öffentlichen Telegram-Kanal
 (Web-Vorschau t.me/s/GoldTradingInsights) und schreibt plan.json und archive.json.
 Läuft als GitHub Action. Telegram bleibt die Quelle: Was dort gepostet wird, erscheint in der App."""
 import json, re, sys, urllib.request
@@ -43,6 +43,35 @@ def load_all():
 PLAN_RE = re.compile(r"#GTI-PLAN\s+\d{4}-\d{2}-\d{2}[^\n]*")
 ERG_RE = re.compile(r"#GTI-ERGEBNIS\s+(\d{4}-\d{2}-\d{2})\s*\|\s*([^\n]+)")
 HEAD_RE = re.compile(r"ABENDS GEPR(?:Ü|UE)FT\s*·?\s*\w*\.?\s*(\d{2})\.(\d{2})\.(\d{4})")
+
+
+ZHEAD_RE = re.compile(r"#GTI-ZONEN\s+\S+\s+(\d{4})[.\-](\d{2})[.\-](\d{2})\s+(\d{1,2}:\d{2})")
+ZLINE_RE = re.compile(r"^(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*\|\s*(.+?)\s*\|\s*(\d+)\s*x", re.I)
+
+def parse_zones(text):
+    """#GTI-ZONEN-Beitrag (Text aus dem MT5-Skript) -> dict wie zones.json, sonst None."""
+    h = ZHEAD_RE.search(text)
+    if not h:
+        return None
+    km = re.search(r"Kurs:\s*([\d.]+)", text)
+    price = float(km.group(1)) if km else None
+    items = []
+    for line in text.split("\n"):
+        x = ZLINE_RE.match(line.strip())
+        if not x:
+            continue
+        a = float(x.group(1)); b = float(x.group(2)) if x.group(2) else a; lab = x.group(3)
+        tf = (re.search(r"H4/H1|H4|H1|M15", lab) or [""])[0] if re.search(r"H4/H1|H4|H1|M15", lab) else ""
+        if re.search(r"Widerstand", lab, re.I): side = "r"
+        elif re.search(r"Unterst", lab, re.I): side = "s"
+        else: side = "r" if (price is not None and a > price) else "s"
+        kind = re.search(r"Level|Swing|Key Zone", lab, re.I)
+        items.append({"lo": min(a, b), "hi": max(a, b), "key": bool(re.search(r"Key Zone", lab, re.I)), "tf": tf,
+                      "side": side, "kind": kind.group(0) if kind else "", "tests": int(x.group(4))})
+    if not items:
+        return None
+    items.sort(key=lambda z: -z["hi"])
+    return {"date": f"{h.group(1)}-{h.group(2)}-{h.group(3)}", "time": h.group(4), "price": price, "items": items}
 
 def de_num(s):
     return float(s.replace(".", "").replace(",", ".").replace("−", "-").replace("–", "-"))
@@ -111,6 +140,19 @@ def main():
         if new != old:
             json.dump(new, open("plan.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
             open("plan.json", "a").write("\n"); changed = True; print("Plan:", line)
+    # Zonen (nur wenn im Kanal ein #GTI-ZONEN-Beitrag steht; neuerer Stand gewinnt, auch gegen Handeintrag)
+    zs = [(m, parse_zones(m["text"])) for m in msgs if "#GTI-ZONEN" in m["text"]]
+    zs = [(m, z) for m, z in zs if z]
+    if zs:
+        m, z = zs[-1]
+        z["post"] = m["url"]; z["src"] = "telegram"
+        try:
+            oldz = json.load(open("zones.json", encoding="utf-8"))
+        except Exception:
+            oldz = {}
+        if (z["date"], z["time"]) >= (oldz.get("date", ""), oldz.get("time", "")) and z != oldz:
+            json.dump(z, open("zones.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+            open("zones.json", "a").write("\n"); changed = True; print("Zonen:", z["date"], z["time"])
     # Archiv
     try:
         arch = json.load(open("archive.json", encoding="utf-8"))

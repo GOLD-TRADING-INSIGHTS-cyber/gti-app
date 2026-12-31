@@ -91,6 +91,30 @@ h3{font-size:19px;margin-bottom:8px}
     <div id="copy"></div>
     <div class="small mute" style="margin-top:8px">Beispielkonto 1.000 €, 1 % Risiko pro Trade. Rechenbeispiel, kein Kontostand.</div>
   </div>
+<style>
+.zhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.kz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.kz:first-child{border-top:0}
+.kz .rg{font:700 17px Outfit,sans-serif}
+.kz .btns{display:flex;gap:6px}
+.kz .cpb{min-width:0;padding:0 10px;font-size:14px}
+.cpb.up{border-color:color-mix(in srgb,var(--grn) 55%,var(--line))}.cpb.dn{border-color:color-mix(in srgb,var(--red) 55%,var(--line))}
+.now{display:flex;align-items:center;gap:8px;margin:6px 0;color:var(--gold2);font-weight:700;font-size:14px}
+.now:before,.now:after{content:"";flex:1;border-top:2px solid var(--gold)}
+details.allz{margin-top:12px}details.allz summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.lvr{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.lvr b{font:700 15px Outfit,sans-serif}
+.lvr .cpb{min-width:0;min-height:40px;padding:0 10px;font-size:13px}
+.old{font-size:13px;color:var(--red);margin-top:4px}
+</style>
+  <div class="card" id="zcard" hidden>
+    <div class="zhead"><h3 style="margin:0">Zonen heute</h3><span class="small mute" id="zstamp"></span></div>
+    <div class="old" id="zold" hidden></div>
+    <p class="small mute" style="margin:6px 0 4px">Key Zones aus H4 und H1. Die Knöpfe kopieren den Alarm-Preis 1,5 Punkte über bzw. unter der Zone. Kommt der Alarm, prüfst du den M15-Schluss.</p>
+    <div id="zkey"></div>
+    <details class="allz"><summary id="zsum">Alle Linien</summary><div id="zall"></div></details>
+    <div class="small mute" style="margin-top:8px">Preise vom Broker-Chart (Serverzeit). Bei anderen Brokern können die Kurse leicht abweichen.</div>
+  </div>
   <div class="card"><h3>Pausen heute</h3><div id="pausen"></div></div>
   <div class="card"><h3>Für Scalper</h3><div id="scalp"></div></div>
   <div class="card tgc"><h3>Mehr auf Telegram</h3><p class="mute" style="margin:0 0 4px">Dort gibt es jeden Morgen die Erklärung zum Plan und die Umfrage, abends den ausführlichen Check mit Lektion. Fragen beantworte ich auch dort.</p><a class="tg" href="https://t.me/GoldTradingInsights">Zum Telegram-Kanal →</a></div>
@@ -204,6 +228,7 @@ async function load(){
   catch(e){P=parse(EX0);}
   try{const r=await fetch('archive.json?t='+Date.now(),{cache:'no-store'});ARCH=await r.json();}catch(e){ARCH=[];}
   try{const r=await fetch('backtest.json',{cache:'no-store'});window.__BT=await r.json();}catch(e){window.__BT=null;}
+  try{const r=await fetch('zones.json?t='+Date.now(),{cache:'no-store'});if(r.ok)window.__Z=await r.json();}catch(e){window.__Z=null;}
 }
 function status(){
   const now=new Date(); const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -242,6 +267,47 @@ function render(){
   $('scalp').innerHTML=P.scalp.length?P.scalp.map(s=>`<div class="row"><span>Abpraller an ${de(s.lo)}–${de(s.hi)}<br><span class="small mute">Ziel ${de(s.tp)} · Stop ${de(s.sl)}</span></span><span class="pill ${s.buy?'b':'s'}">${s.buy?'Buy':'Sell'}</span></div>`).join(''):'<div class="mute">Keine Scalp-Zonen.</div>';
   $('tglink').href=POST;
   status(); calc();
+}
+function parseZ(txt){
+  const L=String(txt).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const h=L.find(l=>/^#GTI-ZONEN/.test(l)); if(!h) throw 'Kein #GTI-ZONEN gefunden.';
+  const m=h.match(/(\d{4})[.\-](\d{2})[.\-](\d{2})\s+(\d{1,2}:\d{2})/); if(!m) throw 'Kein Datum in der #GTI-ZONEN-Zeile.';
+  const k=L.find(l=>/^Kurs:/i.test(l)); const price=k?parseFloat(k.replace(/[^\d.]/g,'')):null;
+  const items=[];
+  for(const l of L){const x=l.match(/^(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*\|\s*(.+?)\s*\|\s*(\d+)\s*x/i); if(!x) continue;
+    const a=+x[1],b=x[2]?+x[2]:a, lab=x[3], tf=(lab.match(/H4\/H1|H4|H1|M15/)||[''])[0];
+    items.push({lo:Math.min(a,b),hi:Math.max(a,b),key:/Key Zone/i.test(lab),tf,
+      side:/Widerstand/i.test(lab)?'r':/Unterst/i.test(lab)?'s':(price!=null&&a>price?'r':'s'),
+      kind:(lab.match(/Level|Swing|Key Zone/i)||[''])[0],tests:+x[4]});}
+  if(!items.length) throw 'Keine Zonen-Zeilen erkannt.';
+  items.sort((p,q)=>q.hi-p.hi);
+  return {date:`${m[1]}-${m[2]}-${m[3]}`,time:m[4],price,items};
+}
+const ZB=1.5;
+function zones(){
+  const de2=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const Z=window.__Z; if(!Z||!Z.items||!Z.items.length){$('zcard').hidden=true;return;}
+  $('zcard').hidden=false;
+  const [y,mo,d]=Z.date.split('-');
+  $('zstamp').textContent='Stand '+d+'.'+mo+'. '+Z.time+(Z.price?' · Kurs '+de(Z.price):'');
+  const zd=new Date(+y,mo-1,+d), now=new Date(), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const age=(t0-zd)/864e5; $('zold').hidden=age<=3; $('zold').textContent='Diese Zonen sind vom '+d+'.'+mo+'. – neue kommen mit dem nächsten Plan.';
+  const btn=(v,l,c)=>`<button class="cpb ${c}" type="button" data-v="${v.toFixed(2)}" data-l="${esc(l)}">${esc(l)}</button>`;
+  const key=Z.items.filter(z=>z.key);
+  let h='',done=false;
+  for(const z of key){
+    if(!done&&Z.price!=null&&z.hi<Z.price){h+=`<div class="now">Kurs ${de2(Z.price)}</div>`;done=true;}
+    h+=`<div class="kz"><div><div class="rg">${de2(z.lo)} – ${de2(z.hi)}</div><div class="small mute">${esc(z.tf)} · ${z.tests}× getestet</div></div>
+      <div class="btns">${btn(z.hi+ZB,'↑ '+de2(z.hi+ZB),'up')}${btn(z.lo-ZB,'↓ '+de2(z.lo-ZB),'dn')}</div></div>`;
+  }
+  if(!done&&Z.price!=null) h+=`<div class="now">Kurs ${de2(Z.price)}</div>`;
+  $('zkey').innerHTML=key.length?h:'<div class="mute small">Heute keine Key Zone. Alle Linien stehen unten.</div>';
+  const lv=Z.items.filter(z=>!z.key); let a='',dn=false;
+  for(const z of lv){
+    if(!dn&&Z.price!=null&&z.hi<Z.price){a+=`<div class="now">Kurs ${de2(Z.price)}</div>`;dn=true;}
+    a+=`<div class="lvr"><b>${de2(z.hi)}</b><span><span class="pill ${z.side==='r'?'s':'b'}">${z.side==='r'?'Widerstand':'Unterstützung'}</span> <span class="small mute">${esc(z.tf)} ${esc(z.kind)} · ${z.tests}×</span></span>${btn(z.hi,'Kopieren','')}</div>`;
+  }
+  $('zall').innerHTML=a; $('zsum').textContent='Alle Linien ('+lv.length+') zum Einzeichnen';
 }
 function calc(){
   const k=+$('kto').value||0,r=+$('rsk').value||0,s=+$('stp').value||0,c=+$('crv').value||0,fx=+$('fx').value||0;
@@ -298,12 +364,13 @@ function draw(){
    `<path d="${d} L${X(p.length-1)} ${Y(mn)} L${X(0)} ${Y(mn)} Z" fill="color-mix(in srgb,var(--gold) 18%,transparent)"/><path d="${d}" fill="none" stroke="var(--gold2)" stroke-width="2.5" stroke-linejoin="round"/>`+
    `<text x="34" y="${H-4}" font-size="11" fill="var(--mute)">${BT.von.slice(0,6)}</text><text x="${W-10}" y="${H-4}" text-anchor="end" font-size="11" fill="var(--mute)">${BT.bis.slice(0,6)}</text>`;
 }
+document.addEventListener('click',async e=>{const b=e.target.closest('.cpb');if(!b)return;const lab=b.dataset.l||'Kopieren';try{await navigator.clipboard.writeText(b.dataset.v);b.textContent='Kopiert ✓';b.classList.add('ok');setTimeout(()=>{b.textContent=lab;b.classList.remove('ok')},1500);}catch(err){b.textContent=b.dataset.v;}});
 const eqRO=new ResizeObserver(draw); eqRO.observe($('eq'));
-function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.addEventListener('click',async e=>{const b=e.target.closest('.cpb');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.v);b.textContent='Kopiert ✓';b.classList.add('ok');setTimeout(()=>{b.textContent='Kopieren';b.classList.remove('ok')},1500);}catch(err){b.textContent=b.dataset.v;}});
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
 document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));scrollTo(0,0);}
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
 ['kto','rsk','stp','crv','fx'].forEach(i=>$(i).addEventListener('input',()=>{if(i==='stp'||i==='crv')$(i).dataset.touched=1;calc();}));
-render0();load().then(()=>{render();arch();bt();});setInterval(status,30000);
+render0();load().then(()=>{render();zones();arch();bt();});setInterval(status,30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

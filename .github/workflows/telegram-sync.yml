@@ -18,10 +18,10 @@ jobs:
       - run: python tools/telegram_sync.py
       - name: Änderungen speichern
         run: |
-          if [ -n "$(git status --porcelain plan.json archive.json)" ]; then
+          if [ -n "$(git status --porcelain plan.json archive.json zones.json)" ]; then
             git config user.name "GTI Telegram-Sync"
             git config user.email "actions@users.noreply.github.com"
-            git add plan.json archive.json
+            git add plan.json archive.json zones.json
             git commit -m "Telegram-Sync"
             git push
           fi
