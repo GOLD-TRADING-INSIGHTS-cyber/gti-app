@@ -334,7 +334,17 @@ function blocks(items){            // Key Zonen bis 3 Punkte Abstand = ein Block
   }
   return out;
 }
+const DEMO=/[?&]demo\b/.test(location.search);
+function demoPlan(){               // Beispiel nach den Plan-Regeln, nur fuer Videos (?demo=1)
+  const Z=window.__Z; if(!Z||Z.price==null) return null;
+  const B=blocks(Z.items), all=Z.items.map(z=>[z.lo,z.hi]).flat(), px=Z.price, r2=x=>Math.round(x*100)/100, main=[];
+  const up=B.filter(b=>b.lo>px).sort((a,b)=>a.lo-b.lo)[0], dn=B.filter(b=>b.hi<px).sort((a,b)=>b.hi-a.hi)[0];
+  if(up){const t=up.hi+ZB, sl=Math.min(up.lo-2,t-5), nx=all.filter(v=>v>t+1).sort((a,b)=>a-b)[0]; main.push({k:'B',buy:true,trig:r2(t),sl:r2(sl),tp:r2(nx?nx-1:t+15)});}
+  if(dn){const t=dn.lo-ZB, sl=Math.max(dn.hi+2,t+5), nx=all.filter(v=>v<t-1).sort((a,b)=>b-a)[0]; main.unshift({k:'A',buy:false,trig:r2(t),sl:r2(sl),tp:r2(nx?nx+1:t-15)});}
+  return main.length?{main,demo:true}:null;
+}
 function planToday(){
+  if(DEMO) return demoPlan();
   if(!P||P.noplan||!P.main||!P.main.length) return null;
   const n=new Date(); if(P.date.toDateString()!==n.toDateString()) return null;
   if(PAUSE_UNTIL&&n<PAUSE_UNTIL) return null;
@@ -354,7 +364,7 @@ function zones(){
   const near=(z,t)=>t>=z.lo-ZB-0.6&&t<=z.hi+ZB+0.6;
   let sg='';
   if(PT){
-    sg='<div class="kzh" style="margin-top:6px"><span class="tf" style="color:var(--red)">Alarm-Preise heute (Tagesplan)</span></div>';
+    sg=(PT.demo?'<div class="old">Beispiel für die Anleitung – kein echter Tagesplan</div>':'')+'<div class="kzh" style="margin-top:6px"><span class="tf" style="color:var(--red)">Alarm-Preise '+(PT.demo?'(Beispiel)':'heute (Tagesplan)')+'</span></div>';
     for(const m of PT.main){
       sg+=`<div class="kzr"><span class="lab">Plan ${m.k} · ${m.buy?'Buy über':'Sell unter'}</span>${btn(m.trig,(m.buy?'↑ ':'↓ ')+de2(m.trig),'al')}<span class="small mute">SL ${de2(m.sl)} · TP ${de2(m.tp)}</span></div>`;
     }
