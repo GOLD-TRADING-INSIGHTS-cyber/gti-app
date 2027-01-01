@@ -1,6 +1,32 @@
 [
- {"id":"alarm","title":"Kursalarm in MT5 einstellen","sub":"Alarm-Preis aus der App kopieren und aufs Handy holen","url":""},
- {"id":"linien","title":"Key Level und Zonen einzeichnen","sub":"Linien aus der App in die MT5-App übertragen","url":""},
- {"id":"limit","title":"Limit-Order mit Stop und Ziel","sub":"Nach dem M15-Schluss die Order Schritt für Schritt eingeben","url":""},
- {"id":"beruf","title":"Gold-Strategie für Berufstätige","sub":"Der ganze Ablauf in 4 Minuten","url":""}
+ {
+  "id": "push",
+  "title": "Push-Benachrichtigung einrichten",
+  "sub": "MetaQuotes ID eintragen, damit der Alarm aufs Handy kommt",
+  "url": ""
+ },
+ {
+  "id": "alarm",
+  "title": "Kursalarm in MT5 einstellen",
+  "sub": "Alarm-Preis aus der App kopieren und aufs Handy holen",
+  "url": ""
+ },
+ {
+  "id": "linien",
+  "title": "Key Level und Zonen einzeichnen",
+  "sub": "Linien aus der App in die MT5-App übertragen",
+  "url": ""
+ },
+ {
+  "id": "limit",
+  "title": "Limit-Order mit Stop und Ziel",
+  "sub": "Nach dem M15-Schluss die Order Schritt für Schritt eingeben",
+  "url": ""
+ },
+ {
+  "id": "beruf",
+  "title": "Gold-Strategie für Berufstätige",
+  "sub": "Der ganze Ablauf in 4 Minuten",
+  "url": ""
+ }
 ]
