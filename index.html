@@ -122,7 +122,8 @@ details.allz{margin-top:12px}details.allz summary{cursor:pointer;font-weight:700
     <div class="zhead"><h3 style="margin:0">Zonen heute</h3><span class="small mute" id="zstamp"></span></div>
     <div class="old" id="zold" hidden></div>
     <div class="legend"><span style="color:var(--h4)">H4</span><span style="color:var(--h1)">H1</span><span style="color:var(--m15)">M15</span><span style="color:var(--red)">Alarm</span><em class="mute" style="font-weight:600;font-style:normal">Rangfolge: H4 vor H1 vor M15</em></div>
-    <p class="small mute" style="margin:4px 0"><b>Key Level</b> = die Linie zum Einzeichnen. <b>Alarm</b> = 1,5 Punkte jenseits der Zone. Ein Signal gibt es erst, wenn die M15-Kerze <b>jenseits des Alarm-Preises</b> schließt – dort kommt auch die Limit-Order hin.</p>
+    <p class="small mute" style="margin:4px 0"><b>Key Level</b> = die Linien zum Einzeichnen. Zonen bis 3 Punkte Abstand sind ein Block. <b>Alarm</b> (rot) = Auslöser aus dem Tagesplan, 1,5 Punkte jenseits des Blocks. Ein Signal gibt es erst, wenn die M15-Kerze <b>jenseits des Alarm-Preises</b> schließt – dort kommt auch die Limit-Order hin (gültig 8 M15-Kerzen, neue Einstiege bis 15:00).</p>
+    <div id="zsig"></div>
     <div id="zkey"></div>
     <details class="allz"><summary id="zsum">Alle Linien</summary><div id="zall"></div></details>
     <div class="small mute" style="margin-top:8px">Preise vom Broker-Chart (Serverzeit). Bei anderen Brokern können die Kurse leicht abweichen.</div>
@@ -322,7 +323,23 @@ function parseZ(txt){
   items.sort((p,q)=>q.hi-p.hi);
   return {date:`${m[1]}-${m[2]}-${m[3]}`,time:m[4],price,items};
 }
-const ZB=1.5;
+const ZB=1.5, ZGAP=3;
+const TFR=tf=>/H4/.test(tf)?3:/H1/.test(tf)?2:1;
+function blocks(items){            // Key Zonen bis 3 Punkte Abstand = ein Block (wie die Plan-Regeln)
+  const k=items.filter(z=>z.key).map(z=>({...z,n:1})).sort((a,b)=>b.hi-a.hi), out=[];
+  for(const z of k){
+    const b=out[out.length-1];
+    if(b&&b.lo-z.hi<=ZGAP){b.lo=Math.min(b.lo,z.lo);b.hi=Math.max(b.hi,z.hi);if(TFR(z.tf)>TFR(b.tf))b.tf=z.tf;b.tests=Math.max(b.tests,z.tests);b.n++;}
+    else out.push({...z});
+  }
+  return out;
+}
+function planToday(){
+  if(!P||P.noplan||!P.main||!P.main.length) return null;
+  const n=new Date(); if(P.date.toDateString()!==n.toDateString()) return null;
+  if(PAUSE_UNTIL&&n<PAUSE_UNTIL) return null;
+  return P;
+}
 function zones(){
   const de2=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
   const tc=tf=>/H4/.test(tf)?'var(--h4)':/H1/.test(tf)?'var(--h1)':'var(--m15)';
@@ -333,13 +350,23 @@ function zones(){
   const zd=new Date(+y,mo-1,+d), now=new Date(), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   const age=(t0-zd)/864e5; $('zold').hidden=age<=3; $('zold').textContent='Diese Zonen sind vom '+d+'.'+mo+'. – neue kommen mit dem nächsten Plan.';
   const btn=(v,l,c)=>`<button class="cpb ${c}" type="button" data-v="${v.toFixed(2)}" data-l="${esc(l)}" aria-label="${esc(l)} kopieren">${esc(l)}</button>`;
-  const key=Z.items.filter(z=>z.key);
+  const key=blocks(Z.items), PT=planToday();
+  const near=(z,t)=>t>=z.lo-ZB-0.6&&t<=z.hi+ZB+0.6;
+  let sg='';
+  if(PT){
+    sg='<div class="kzh" style="margin-top:6px"><span class="tf" style="color:var(--red)">Alarm-Preise heute (Tagesplan)</span></div>';
+    for(const m of PT.main){
+      sg+=`<div class="kzr"><span class="lab">Plan ${m.k} · ${m.buy?'Buy über':'Sell unter'}</span>${btn(m.trig,(m.buy?'↑ ':'↓ ')+de2(m.trig),'al')}<span class="small mute">SL ${de2(m.sl)} · TP ${de2(m.tp)}</span></div>`;
+    }
+  } else sg='<div class="small mute" style="margin:6px 0">Rote Alarm-Linien gibt es nur an Tagen mit Tagesplan (Mo–Fr ab 08:00).</div>';
+  $('zsig').innerHTML=sg;
   let h='',done=false;
   for(const z of key){
     if(!done&&Z.price!=null&&z.hi<Z.price){h+=`<div class="now">Kurs ${de2(Z.price)}</div>`;done=true;}
-    h+=`<div class="kz2" style="--tc:${tc(z.tf)}"><div class="kzh"><span class="tf">${esc(z.tf)} Key Zone</span><span class="small mute">${z.tests}× getestet</span></div>
-      <div class="kzr"><span class="lab">Key Level</span>${btn(z.hi,de2(z.hi),'klv')}${btn(z.lo,de2(z.lo),'klv')}</div>
-      <div class="kzr"><span class="lab">Alarm</span>${btn(z.hi+ZB,'↑ '+de2(z.hi+ZB),'al')}${btn(z.lo-ZB,'↓ '+de2(z.lo-ZB),'al')}</div></div>`;
+    const al=PT?PT.main.filter(m=>near(z,m.trig)).sort((a,b)=>b.trig-a.trig):[];
+    h+=`<div class="kz2" style="--tc:${tc(z.tf)}"><div class="kzh"><span class="tf">${esc(z.tf)} ${z.n>1?'Block ('+z.n+' Zonen)':'Key Zone'}</span><span class="small mute">${z.tests}× getestet</span></div>
+      <div class="kzr"><span class="lab">Key Level</span>${btn(z.hi,de2(z.hi),'klv')}${btn(z.lo,de2(z.lo),'klv')}</div>${al.length?`
+      <div class="kzr"><span class="lab">Alarm</span>${al.map(m=>btn(m.trig,(m.buy?'↑ ':'↓ ')+de2(m.trig),'al')).join('')}</div>`:''}</div>`;
   }
   if(!done&&Z.price!=null) h+=`<div class="now">Kurs ${de2(Z.price)}</div>`;
   $('zkey').innerHTML=key.length?h:'<div class="mute small">Heute keine Key Zone. Alle Linien stehen unten.</div>';
